@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Endless river</title>
+<meta name="claude:search" content="A realistic 3D river boating experience that runs in the browser. You drive a varnished mahogany launch along an endless generated river with forks, islands, bridges, villages, gorges and lakes, or let the autopilot carry on downstream. Time of day, clouds, mist, wind and graphics quality can be changed, and a device test finds the best settings. A calm boat simulator or relaxing cruise game.">
+<meta name="description" content="A calm, realistic 3D river boating experience in the browser, with an endless generated river.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f8f4e9;--pane:rgba(13,26,23,.72);--solid:#10201c;--line:rgba(248,244,233,.2);--port:#d94a38;--star:#3ea76c;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;background:#24443f;overscroll-behavior:none}
+body{font:500 16px/1.4 Jost,"Gill Sans",Futura,"Century Gothic",sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}#view:focus{outline:none}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The river. Drag to look around."></canvas>
+
+<style>
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(24px + var(--t)) max(var(--r),5vw) calc(max(28px,6vh) + var(--b)) max(var(--l),5vw);background:linear-gradient(to top,rgba(8,20,18,.82),rgba(8,20,18,.25) 48%,transparent 70%);transition:opacity .8s;z-index:20}
+#start.gone{opacity:0}#start h1{font-weight:500;font-size:clamp(48px,11vw,104px);line-height:.95;letter-spacing:-.03em;margin:0 0 12px}#start p{margin:0 0 22px;max-width:31em;font-size:18px;font-weight:400}
+#load{height:4px;max-width:420px;background:var(--line);border-radius:2px;overflow:hidden;--k:.02}#load::after{content:"";display:block;height:100%;background:var(--ink);transform-origin:0 0;transform:scaleX(var(--k));transition:transform .3s}#loadtext{margin:10px 0 0!important;font-size:16px!important;min-height:52px}
+.acts{display:none;flex-wrap:wrap;gap:12px}.ready .acts{display:flex}.ready #load,.ready #loadtext{display:none}
+.big{min-height:52px;padding:0 26px;border-radius:26px;background:var(--ink);color:#14241f;font-size:18px;font-weight:600}.big.alt{background:rgba(13,26,23,.55);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.big:active{transform:translateY(1px)}
+</style>
+<main id="start">
+  <h1>Endless river</h1>
+  <p>Take the launch wherever the water goes. The country ahead is made as you travel, so it never runs out.</p>
+  <div class="acts"><button class="big" id="go" disabled>Cast off</button><button class="big alt" id="gotest" disabled>Test this device, then go</button></div>
+  <div id="load"></div><p id="loadtext" role="status">Getting ready</p>
+</main>
+
+<style>
+.hud{position:fixed;opacity:0;pointer-events:none;transition:opacity .6s;z-index:5}.sail .hud{opacity:1;pointer-events:auto}.quiet .hud,.bare .hud{opacity:0;pointer-events:none}
+#where{top:calc(14px + var(--t));left:var(--l);text-shadow:0 1px 10px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4);pointer-events:none!important}#place{font-size:clamp(23px,4.6vw,32px);line-height:1.05;letter-spacing:-.01em}#kind,#nums{font-size:16px}#nums b{font-weight:600;font-variant-numeric:tabular-nums}
+#where>div:nth-child(-n+2){transition:opacity .8s}#where.swap>div:nth-child(-n+2){opacity:0}
+#tools{top:calc(12px + var(--t));right:var(--r);display:flex;gap:8px}.ic{width:46px;height:46px;border-radius:50%;background:var(--pane);display:grid;place-items:center}.ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ic[aria-pressed=true]{background:var(--ink);color:#14241f}#views{position:absolute;top:54px;right:0;width:200px;padding:6px;border-radius:20px;background:var(--solid);display:grid;gap:2px;z-index:9}#views button{min-height:46px;border-radius:15px;text-align:left;padding:0 16px}#views [aria-pressed=true]{background:var(--ink);color:#14241f;font-weight:600}#mute .w{display:block}#mute[aria-pressed=true] .w{display:none}#mute .x{display:none}#mute[aria-pressed=true] .x{display:block}
+#wheel{left:calc(var(--l) + 4px);bottom:calc(18px + var(--b));width:128px;height:128px;touch-action:none;border-radius:50%;cursor:grab}#wheel svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))}
+#throttle{right:calc(var(--r) + 6px);bottom:calc(18px + var(--b));width:58px;height:172px;touch-action:none;border-radius:29px;background:var(--pane);cursor:ns-resize}#throttle::before{content:"";position:absolute;left:28px;top:22px;bottom:22px;width:2px;background:var(--line)}#throttle::after{content:"";position:absolute;left:17px;right:17px;height:2px;bottom:calc(22px + (100% - 44px)*.2857);background:var(--ink)}
+#knob{position:absolute;left:7px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#f08a72,#c23a29 48%,#7d1f17);box-shadow:0 3px 9px rgba(0,0,0,.5);z-index:1}
+#sky{left:50%;transform:translateX(-50%);bottom:calc(20px + var(--b));width:min(420px,calc(100vw - 350px));height:46px;border-radius:23px;background:var(--pane);display:flex;align-items:center;gap:12px;padding:0 18px}#todt{font-variant-numeric:tabular-nums;font-weight:600;width:46px}
+@media(max-width:640px){#where{max-width:calc(100vw - 250px)}.sail #fork{top:calc(122px + var(--t))}#sky{bottom:calc(206px + var(--b));width:calc(100vw - 32px)}}@media(max-height:470px){#throttle{height:142px}#wheel{width:112px;height:112px}}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;width:100%;height:44px;background:none;margin:0;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track,var(--line))}input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track,var(--line))}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);margin-top:-8px;box-shadow:0 1px 5px rgba(0,0,0,.5)}input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink)}
+#tod{--track:linear-gradient(90deg,#162446,#1f3059 17%,#e08a55 24%,#8fc3e4 34%,#a9d6ee 54%,#8fc3e4 74%,#ee8a4c 86%,#253263 93%,#162446)}
+#fork{left:50%;top:calc(74px + var(--t));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);text-align:center;opacity:0!important;pointer-events:none!important;transition:opacity 1.6s!important}.sail #fork.on{opacity:.86!important;pointer-events:auto!important}.quiet #fork.on,.bare #fork.on{opacity:0!important;pointer-events:none!important}
+#forkd{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#fork div{display:flex;gap:6px;justify-content:center}#fork button{min-height:44px;padding:4px 14px;border-radius:22px;background:rgba(13,26,23,.34);display:flex;align-items:center;gap:9px;line-height:1.1;text-shadow:0 1px 5px rgba(0,0,0,.5)}#fork b{font-size:16px;font-weight:500}#fork span{display:none}#goL::before,#goR::after{content:"";width:8px;height:8px;border:solid var(--ink);border-width:2px 0 0 2px;transform:rotate(-45deg)}#goR::after{transform:rotate(135deg)}#fork [aria-pressed=true]{background:rgba(13,26,23,.72)}#fork [aria-pressed=true] b{font-weight:600}
+#more{display:none;top:calc(12px + var(--t));right:var(--r)}#more .ic{background:rgba(13,26,23,.28);opacity:.75}.mini #more{display:block}.mini #where,.mini #tools,.mini #sky,.mini #fork.on{opacity:0!important;pointer-events:none!important;visibility:hidden}.mini #wheel{width:104px;height:104px;opacity:.82}.mini #throttle{height:140px;opacity:.82}.mini.quiet .hud,.mini.bare .hud{opacity:0;pointer-events:none}#views [data-hud]{border-top:1px solid var(--line);border-radius:0 0 15px 15px;margin-top:4px}
+#toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);padding:10px 22px;border-radius:24px;background:var(--pane);opacity:0;transition:opacity .3s;pointer-events:none;z-index:8;white-space:nowrap}#toast.on{opacity:1}
+</style>
+<header class="hud" id="where"><div id="place"></div><div id="kind"></div><div id="nums"><b id="speed">0</b> mph, <b id="dist">0.0</b> miles</div></header>
+<nav class="hud" id="tools" aria-label="Boat and view">
+  <div id="views" hidden role="group" aria-label="Choose a view"></div>
+  <button class="ic" id="auto" aria-pressed="false" aria-label="Autopilot" title="Autopilot (space)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z"/></svg></button>
+  <button class="ic" id="cam" aria-expanded="false" aria-label="Change view" title="Change view (C)"><svg viewBox="0 0 24 24"><path d="M3 8.5A1.5 1.5 0 014.5 7H7l1.6-2.4h6.8L17 7h2.5A1.5 1.5 0 0121 8.5v9a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg></button>
+  <button class="ic" id="mute" aria-pressed="false" aria-label="Mute sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/><path class="x" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
+  <button class="ic" id="gear" aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="8.5" cy="17" r="2.4"/></svg></button>
+</nav>
+<div class="hud" id="more"><button class="ic" aria-label="Show all controls" title="Show all controls (H)"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button></div>
+<section class="hud" id="fork" inert aria-label="Choose a branch"><p id="forkd"></p><div><button id="goL" aria-pressed="false"><b></b><span></span></button><button id="goR" aria-pressed="false"><b></b><span></span></button></div></section>
+<div class="hud" id="wheel" role="slider" tabindex="0" aria-label="Steering. Drag left or right." aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 128 128"><circle cx="64" cy="64" r="62" fill="rgba(13,26,23,.45)"/><g id="rim" style="transform-origin:64px 64px"><path d="M64 64V14M64 64L21 89M64 64l43 25" stroke="#dfe3de" stroke-width="7"/><path d="M64 64V14M64 64L21 89M64 64l43 25" stroke="#8d958f" stroke-width="2"/><circle cx="64" cy="64" r="50" fill="none" stroke="#5e2714" stroke-width="13"/><circle cx="64" cy="64" r="51.5" fill="none" stroke="#b4602f" stroke-width="6"/><circle cx="64" cy="64" r="53" fill="none" stroke="#eaa977" stroke-width="1.6"/><path d="M58 8.5h12v11H58z" fill="#f1ead8"/><circle cx="64" cy="64" r="13" fill="#d9ddd8"/><circle cx="62" cy="61" r="8" fill="#f8faf7"/></g></svg></div>
+<div class="hud" id="throttle" role="slider" tabindex="0" aria-label="Throttle. Up is ahead, down is astern." aria-orientation="vertical" aria-valuemin="-40" aria-valuemax="100" aria-valuenow="0"><div id="knob"></div></div>
+<div class="hud" id="sky"><span id="todt"></span><input type="range" id="tod" min="0" max="23.99" step="0.01" aria-label="Time of day"></div>
+<div id="toast" role="status"></div>
+
+<style>
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--solid);padding:calc(14px + var(--t)) var(--r) calc(30px + var(--b)) 22px;overflow-y:auto;z-index:30;overscroll-behavior:contain;font-weight:400}#panel h2{font-size:28px;font-weight:500;line-height:1.1;margin:0}#panel h3{font-size:19px;font-weight:600;margin:28px 0 8px}#panel p{margin:8px 0}.top{display:flex;justify-content:space-between;align-items:center}.dim{color:#b9c8c0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:#22372f;border-radius:23px;padding:3px}.seg button{min-height:42px;border-radius:20px;padding:0 4px}.seg button[aria-pressed=true]{background:var(--ink);color:#14241f;font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 14px;align-items:center}#panel select{height:44px;width:100%;border-radius:10px;border:0;background:#22372f;padding:0 12px}#panel .big{width:100%;font-size:17px;margin-top:10px}dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0}dt{color:#b9c8c0}dd{margin:0;overflow-wrap:anywhere}.warn{color:#ffb09f}
+.bar{display:grid;grid-template-columns:68px 1fr 44px;gap:10px;align-items:center;height:30px}.bar i{height:12px;border-radius:6px;background:#38544a;width:max(var(--w),4px)}.bar.pick i{background:var(--star)}.bar b{text-align:right;font-variant-numeric:tabular-nums}.bar.pick span,.bar.pick b{font-weight:600}kbd{font:inherit;font-weight:600;color:var(--ink)}
+#test,#sorry{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(var(--r),5vw) max(48px,9vh) max(var(--l),5vw);background:linear-gradient(to top,rgba(8,20,18,.85),transparent 55%)}#test h2,#sorry h2{font-size:34px;font-weight:500;line-height:1.05;margin:0 0 6px}#track{height:6px;max-width:420px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:14px}#testbar{height:100%;width:0;background:var(--ink)}#sorry{background:#10201c}#sorry p{max-width:34em}
+</style>
+<aside id="panel" hidden aria-label="Settings">
+  <div class="top"><h2>Settings</h2><button class="ic" id="close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <h3>Picture quality</h3>
+  <div class="seg"><button data-set="preset=low">Low</button><button data-set="preset=medium">Medium</button><button data-set="preset=high">High</button><button data-set="preset=ultra">Ultra</button></div>
+  <button class="big" id="run">Find the best settings</button>
+  <div id="result" hidden><p id="verdict"></p><div id="bars"></div><p class="dim">Frames a second your device can draw at each level.</p></div>
+  <dl><dt>Graphics chip</dt><dd id="gpu"></dd><dt>Drawing engine</dt><dd id="engine"></dd><dt>Hardware acceleration</dt><dd id="hw"></dd><dt>Right now</dt><dd id="fps">Measuring</dd></dl>
+  <h3>Smoothness to aim for</h3>
+  <div class="seg"><button data-set="fps=30">30</button><button data-set="fps=60">60</button><button data-set="fps=120">120</button></div>
+  <p class="dim">Lower sharpness for a moment when the picture can't keep up?</p>
+  <div class="seg"><button data-set="auto=1">Yes</button><button data-set="auto=0">No</button></div>
+  <h3>Fine tuning</h3><div class="grid" id="opts"></div>
+  <h3>On-screen controls</h3>
+  <div class="seg"><button data-set="hud=0">Everything</button><button data-set="hud=1">Driving only</button></div>
+  <p class="dim">Driving only leaves the wheel and throttle. Tap the three dots at the top right to bring the rest back.</p>
+  <h3>Weather and time</h3>
+  <div class="grid"><label for="s-cover">Clouds</label><input type="range" id="s-cover" min="0" max="1" step=".01"><label for="s-mist">Morning mist</label><input type="range" id="s-mist" min="0" max="1" step=".01"><label for="s-wind">Wind</label><input type="range" id="s-wind" min="0" max="1" step=".01"><label for="s-vol">Volume</label><input type="range" id="s-vol" min="0" max="1" step=".01"></div>
+  <p>How fast time passes</p><div class="seg"><button data-set="pass=0">Still</button><button data-set="pass=1">Gently</button><button data-set="pass=2">Quickly</button></div><p class="dim">Gently is twice real time. Quickly moves an hour every minute.</p>
+  <h3>Start a new river</h3><div class="grid"><label for="from">Begin in</label><select id="from"></select></div><button class="big alt" id="newriver">Make a new river</button>
+  <h3>Keyboard</h3><p class="dim"><kbd>W</kbd> <kbd>S</kbd> throttle, <kbd>A</kbd> <kbd>D</kbd> steer, or use the arrow keys. <kbd>Space</kbd> autopilot, <kbd>Q</kbd> <kbd>E</kbd> choose a branch, <kbd>C</kbd> or <kbd>1</kbd> to <kbd>4</kbd> view, <kbd>L</kbd> bow light, <kbd>M</kbd> sound, <kbd>H</kbd> driving controls only, then nothing, then everything.</p>
+</aside>
+<div id="test" hidden role="status"><h2>Testing this device</h2><div id="testnow"></div><div id="track"><div id="testbar"></div></div></div>
+<div id="sorry" hidden role="alert"><h2>The river can't be drawn here</h2><p id="sorrytext"></p></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
