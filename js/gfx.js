@@ -55,9 +55,19 @@ vec3 lit(vec3 alb,vec3 n,float rough,float ao,vec3 p,float sh,float F0){
   c+=sky(reflect(-v,n)*vec3(1,1,1)+vec3(0,.02,0),rough*7.)*fr*ao*(1.-rough*.6);
   return c; }
 `;
+// Testing aid (?strict): makes undefined power functions fail loudly, as some phone and tablet chips do
+// GLSL leaves smoothstep undefined when its first edge is the larger one; this version works either way round
+const SAFE = `
+float sstep(float a,float b,float x){ float t=clamp((x-a)/(b-a),0.,1.); return t*t*(3.-2.*t); }
+#define smoothstep sstep
+`;
+const STRICT = typeof location !== 'undefined' && location.search.includes('strict') ? `
+float spow(float a,float b){ return a<0.?uintBitsToFloat(0x7fc00000u):pow(a,b); } vec3 spow(vec3 a,vec3 b){ return vec3(spow(a.x,b.x),spow(a.y,b.y),spow(a.z,b.z)); }
+#define pow spow
+` : '';
 export function mat(vs, fs, o = {}) {
   const { uniforms, defines, ...rest } = o;
-  return new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { ...U, ...uniforms }, defines: { ...defines }, ...rest });
+  return new THREE.ShaderMaterial({ vertexShader: SAFE + STRICT + vs, fragmentShader: SAFE + STRICT + fs, uniforms: { ...U, ...uniforms }, defines: { ...defines }, ...rest });
 }
 
 // ---- full-screen passes ---------------------------------------------------
@@ -66,7 +76,7 @@ fsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -
 fsGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
 const fsMesh = new THREE.Mesh(fsGeo); fsMesh.frustumCulled = false; const fsScene = new THREE.Scene(); fsScene.add(fsMesh);
 const FV = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
-export const pass = (fs, uniforms = {}, defines = {}) => new THREE.ShaderMaterial({ vertexShader: FV, fragmentShader: 'varying vec2 vUv;\n' + fs, uniforms, defines, depthTest: false, depthWrite: false });
+export const pass = (fs, uniforms = {}, defines = {}) => new THREE.ShaderMaterial({ vertexShader: FV, fragmentShader: SAFE + STRICT + 'varying vec2 vUv;\n' + fs, uniforms, defines, depthTest: false, depthWrite: false });
 export function draw(r, m, rt, layer) { fsMesh.material = m; r.setRenderTarget(rt || null, layer); r.render(fsScene, fsCam); }
 
 const TN = /* glsl */`

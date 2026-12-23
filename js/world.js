@@ -316,7 +316,8 @@ export function WorldCore() {
       pos[o * 3] = pos[k * 3]; pos[o * 3 + 1] = pos[k * 3 + 1] - skirt; pos[o * 3 + 2] = pos[k * 3 + 2];
       for (let q = 0; q < 4; q++) { nrm[o * 4 + q] = nrm[k * 4 + q]; tin[o * 4 + q] = tin[k * 4 + q]; mat[o * 4 + q] = mat[k * 4 + q]; mn[o * 4 + q] = mn[k * 4 + q]; } mh[o] = mh[k] - skirt;
     }
-    const out = { cx, cz, N, pos, nrm, tin, mat, mh, mn, wat: anyW ? wat : null, lo, hi };
+    let wix = null; if (anyW) { const q = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * V + i; if (Math.min(wat[k * 4 + 3], wat[k * 4 + 7], wat[(k + V) * 4 + 3], wat[(k + V) * 4 + 7]) > 7) continue; if ((i + j) & 1) q.push(k, k + V, k + 1, k + 1, k + V, k + V + 1); else q.push(k, k + V, k + V + 1, k, k + V + 1, k + 1); } wix = new Uint16Array(q); }
+    const out = { wix, cx, cz, N, pos, nrm, tin, mat, mh, mn, wat: anyW ? wat : null, lo, hi };
     if (want) Object.assign(out, scatter(x0, z0, G, hash(cx, cz, 501)));
     return out;
   }

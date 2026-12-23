@@ -23,6 +23,7 @@ Then go to http://localhost:8000. Opening `index.html` straight from disk won't 
 | C, or 1 to 4 | Change view |
 | L | Bow light |
 | M | Sound |
+| F | Full screen |
 | H | Driving controls only, then nothing, then everything |
 
 On a touch screen, drag the wheel and the throttle lever, and drag the scene to look around.

@@ -1,7 +1,7 @@
 // A sculpted left hand closed around a steering-wheel rim. The shape is a blend of rounded bones and pads, turned
 // into one smooth skin. Millimetres while modelling: a runs up along the rim, b outward from the hub, c toward the driver.
 import * as THREE from 'three';
-export const WRIST = [-.050, .046, .118]; // where the forearm meets it, in metres
+export const WRIST = [-.050, .046, .116]; // where the forearm meets it, in metres
 export function handGeometry(RIM = 16, R = 190, step = 2.5) {
   const bend = p => [p[0], p[1] - p[0] * p[0] / (2 * R), p[2]]; // the rim curves away
   const F = []; // fingers: knuckle, middle joint, end joint, tip
@@ -9,7 +9,7 @@ export function handGeometry(RIM = 16, R = 190, step = 2.5) {
   finger(31, 1, 1, 3); finger(10.5, 1.06, 1.03, 1); finger(-10, 1, .98, -1.5); finger(-29, .86, .86, -4);
   const T = { P: [[8, 33, 78], [33, 21, 50], [55, 3, 29.5], [75, -9, 24]].map(bend), r: [15, 12.6, 10.2, 8.2] };
   const palm = []; const cap = (p, q, r0, r1) => palm.push([p, q, r0, r1]);
-  [[31, 0], [10.5, 1], [-10, 2], [-29, 3]].forEach(([a, i]) => cap([a, 30, 17], [-22 - i * 6, 41 + (i === 3 ? -3 : 0), 84], 10.4 - i * .4, 11.5)); cap([-30, 27, 26], [-34, 31, 78], 10.5, 13.5); cap([20, 24, 38], [-8, 32, 80], 11, 16); cap([-26, 42, 84], [-46, 45, 112], 17, 17.5); cap([-34, 38, 88], [-52, 41, 116], 16, 16.5); cap([-46, 45, 112], [-66, 48, 142], 18, 19.5);
+  [[31, 0], [10.5, 1], [-10, 2], [-29, 3]].forEach(([a, i]) => cap([a, 30, 17], [-22 - i * 6, 41 + (i === 3 ? -3 : 0), 84], 10.4 - i * .4, 11.5)); cap([-30, 27, 26], [-34, 31, 78], 10.5, 13.5); cap([20, 24, 38], [-8, 32, 80], 11, 16); cap([-26, 42, 84], [-46, 45, 112], 17, 17.5); cap([-34, 38, 88], [-52, 41, 116], 16, 16.5); cap([-46, 45, 112], [-50, 46, 117], 18.4, 18.4);
   const sd = (x, y, z, p, q, r0, r1) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], ex = x - p[0], ey = y - p[1], ez = z - p[2]; let t = (ex * dx + ey * dy + ez * dz) / (dx * dx + dy * dy + dz * dz); t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(ex - dx * t, ey - dy * t, ez - dz * t) - r0 - (r1 - r0) * t; }, sm = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
   const chain = (D, x, y, z) => { let d = 1e3; for (let i = 0; i < 3; i++) d = sm(d, sd(x, y, z, D.P[i], D.P[i + 1], D.r[i], D.r[i + 1]) + (i ? .5 : 0), 3); for (let i = 1; i < 3; i++) d = sm(d, Math.hypot(x - D.P[i][0], y - D.P[i][1], z - D.P[i][2]) - D.r[i] * 1.03, 3); return d; };
   // nails sit on the back of each fingertip
